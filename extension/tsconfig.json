@@ -1,0 +1,27 @@
+{
+  "compilerOptions": {
+    "target": "es2023",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "module": "esnext",
+    "types": ["vite/client", "chrome", "node"],
+    "skipLibCheck": true,
+
+    "moduleResolution": "bundler",
+    // The shared design tokens in frontend/src/styles import React types; resolve them from
+    // this package so the extension builds without frontend/node_modules installed.
+    "paths": {
+      "react": ["./node_modules/@types/react"]
+    },
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "moduleDetection": "force",
+    "noEmit": true,
+    "jsx": "react-jsx",
+
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true
+  },
+  "include": ["src", "vite.config.ts", "vite.content.config.ts", "manifest.config.ts"]
+}

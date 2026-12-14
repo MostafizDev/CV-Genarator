@@ -1,4 +1,5 @@
 import os
+import re
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -36,6 +37,16 @@ origins = _extra_origins or [
     "http://127.0.0.1:3000",
     "*",
 ]
+
+# The Chrome extension (extension/) calls the API from chrome-extension://<extension id>.
+# List its exact origin(s) in EXTENSION_ORIGINS, comma-separated -- never a wildcard, so
+# other extensions don't get the same access. An unpacked extension's ID is shown on
+# chrome://extensions; a Chrome Web Store build gets a fixed ID on publishing.
+_extension_origins = [o.strip().rstrip("/") for o in os.environ.get("EXTENSION_ORIGINS", "").split(",") if o.strip()]
+for _origin in _extension_origins:
+    if not re.fullmatch(r"chrome-extension://[a-p]{32}", _origin):
+        raise RuntimeError(f"EXTENSION_ORIGINS entries must look like chrome-extension://<id>, got {_origin!r}")
+origins = origins + _extension_origins
 
 app.add_middleware(
     CORSMiddleware,

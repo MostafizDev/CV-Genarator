@@ -31,3 +31,7 @@ backend/.jwt_secret
 
 # Local dev Postgres cluster created by backend/scripts/dev_db.sh
 backend/.pgdata/
+
+# Chrome extension build output and dependencies
+extension/node_modules/
+extension/dist/

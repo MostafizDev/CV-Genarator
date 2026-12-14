@@ -1,0 +1,13 @@
+@import "tailwindcss";
+/* Same brand theme as the web app: Tailwind color names mapped onto the --brand-* tokens
+   that styles/tokens.ts publishes at startup. */
+@import "../../../frontend/src/theme.css";
+
+@layer base {
+  body {
+    background-color: var(--color-slate-50);
+    color: var(--color-slate-900);
+    font-family: var(--brand-font-sans);
+    min-width: 320px;
+  }
+}

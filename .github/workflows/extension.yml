@@ -1,0 +1,49 @@
+# Builds the Chrome extension (extension/) and publishes it as a downloadable artifact:
+# Actions tab -> latest "Chrome extension" run -> Artifacts -> backedstory-extension.
+# Unzip it and load the folder via chrome://extensions -> Load unpacked.
+#
+# The backend URL is compiled in. It defaults to the local dev backend
+# (http://localhost:8000); set the repository variable BACKEDSTORY_API_URL
+# (Settings -> Secrets and variables -> Actions -> Variables) to build for a deployed one.
+name: Chrome extension
+
+on:
+  push:
+    paths:
+      - 'extension/**'
+      - 'frontend/src/styles/**'
+      - 'frontend/src/theme.css'
+      - '.github/workflows/extension.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: extension
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: extension/package-lock.json
+
+      - run: npm ci
+
+      - name: Build
+        run: npm run build
+        env:
+          BACKEDSTORY_API_URL: ${{ vars.BACKEDSTORY_API_URL || 'http://localhost:8000' }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: backedstory-extension
+          path: extension/dist
+          if-no-files-found: error
+          retention-days: 30

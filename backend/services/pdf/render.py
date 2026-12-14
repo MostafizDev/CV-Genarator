@@ -2,7 +2,6 @@ from typing import Optional, Union
 
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
-from weasyprint import HTML
 
 import models
 from services.pdf.templates import jinja_env
@@ -10,6 +9,10 @@ from services.pdf.templates import jinja_env
 
 def render_pdf(html: str) -> bytes:
     """Renders an HTML string to PDF bytes using WeasyPrint."""
+    # Imported lazily so the app can start on machines without Pango installed;
+    # only PDF export requires WeasyPrint's native libraries.
+    from weasyprint import HTML
+
     return HTML(string=html).write_pdf()
 
 
