@@ -1,5 +1,25 @@
 // Every LinkedIn DOM selector the extension uses, in one place.
 //
+// How a job is read (src/content/index.ts), from the page you have open, in order:
+//   1. JOB_SELECTORS below (class names of LinkedIn's older layouts).
+//   2. Layout-independent rules, for layouts whose class names are generated (e.g. the
+//      /jobs/search-results/ layout): the description is the text under the "About the job"
+//      heading; the details area is the nearest section around it that links to a company
+//      page; the company is that link's text; the title is the link to the job's own
+//      /jobs/view/<id>/ page, or the first heading in the details area.
+//   3. The user's own text selection ("Use selected text" in the panel).
+// (Fetching LinkedIn's public job page instead was tried and dropped: LinkedIn blocks
+// scripted requests for it with HTTP 999 / 429.)
+
+// Links to a company's LinkedIn page; the first one in the job details area is the employer.
+export const COMPANY_LINK = 'a[href*="/company/"]';
+
+// Headings that introduce the description on the signed-in page, whatever its class names.
+// The text under the first one found is used when no description selector matches.
+export const ABOUT_THE_JOB_HEADINGS = ['About the job', 'About this job', 'Job description'];
+
+// ---- the signed-in page ----------------------------------------------------------
+//
 // LinkedIn changes its markup often. When extraction stops working:
 //   1. open a job, right-click the title / company / description -> Inspect,
 //   2. add a selector that matches it to the TOP of the relevant list below,

@@ -12,9 +12,11 @@ import type { ContentRequest, ContentResult, ExtractedJob, JobChangedMessage, Jo
 import { MAX_DESCRIPTION_CHARS } from '../shared/job';
 import { canonicalJobUrl, jobIdFromUrl } from '../shared/linkedin';
 import {
+  ABOUT_THE_JOB_HEADINGS,
   DESCRIPTION_HEADINGS_TO_STRIP,
   DOCUMENT_TITLE_FALLBACK,
   JOB_SELECTORS,
+  COMPANY_LINK,
   RENDER_TIMEOUT_MS,
 } from './selectors';
 
@@ -54,12 +56,79 @@ function titleAndCompanyFromDocumentTitle(): { title: string; company: string } 
   return match ? { title: match[1].trim(), company: match[2].trim() } : { title: '', company: '' };
 }
 
-function readJob(): ExtractedJob {
+// ---- the open page, whatever its class names -----------------------------------------
+
+/** The "About the job" heading on the open page, if any. */
+function aboutTheJobHeading(): HTMLElement | null {
+  const wanted = ABOUT_THE_JOB_HEADINGS.map((h) => h.toLowerCase());
+  for (const el of document.querySelectorAll<HTMLElement>('h1, h2, h3, h4, [role="heading"]')) {
+    if (wanted.includes(cleanText(el.textContent ?? '', false).toLowerCase())) return el;
+  }
+  return null;
+}
+
+/** The text under the "About the job" heading, or ''. */
+function aboutTheJobText(): string {
+  const heading = aboutTheJobHeading();
+  // Climb to the nearest ancestor that holds the description, not just the heading.
+  let container = heading?.parentElement ?? null;
+  for (let depth = 0; heading && container && depth < 6; depth++, container = container.parentElement) {
+    const text = cleanText(container.innerText, true);
+    if (text.length > (heading.innerText?.length ?? 0) + 100) return stripLeadingHeading(text);
+  }
+  return '';
+}
+
+/**
+ * The job details area: the nearest ancestor of the "About the job" heading that also holds
+ * a link to the company's page. The job list beside it is outside this area.
+ */
+function jobDetailsArea(): HTMLElement | null {
+  let el = aboutTheJobHeading()?.parentElement ?? null;
+  for (let depth = 0; el && depth < 15; depth++, el = el.parentElement) {
+    if (el.querySelector(COMPANY_LINK)) return el;
+  }
+  return null;
+}
+
+/** The company: the first link to a company page in the job details area. */
+function companyFromDetailsArea(): string {
+  for (const link of jobDetailsArea()?.querySelectorAll<HTMLAnchorElement>(COMPANY_LINK) ?? []) {
+    const text = cleanText(link.textContent ?? '', false);
+    if (text && text.length < 120) return text;
+  }
+  return '';
+}
+
+/**
+ * The title: the text of a link to the job's own /jobs/view/<id>/ page (details area first),
+ * else the first heading in the details area that isn't "About the job".
+ */
+function titleFromPage(jobId: string | null): string {
+  const area = jobDetailsArea();
+  if (jobId) {
+    for (const scope of [area, document]) {
+      for (const link of scope?.querySelectorAll<HTMLAnchorElement>(`a[href*="/jobs/view/${jobId}"]`) ?? []) {
+        const text = cleanText(link.textContent ?? '', false);
+        if (text && text.length < 200) return text;
+      }
+    }
+  }
+  const about = aboutTheJobHeading();
+  for (const heading of area?.querySelectorAll<HTMLElement>('h1, h2, h3') ?? []) {
+    const text = cleanText(heading.textContent ?? '', false);
+    if (heading !== about && text && text.length < 200) return text;
+  }
+  return '';
+}
+
+async function readJob(): Promise<ExtractedJob> {
   const jobId = jobIdFromUrl(location.href);
+  await waitForJobToRender(hasTitleAndDescription);
   const fallback = titleAndCompanyFromDocumentTitle();
-  const title = firstText(JOB_SELECTORS.title) || fallback.title;
-  const company = firstText(JOB_SELECTORS.company) || fallback.company;
-  let description = stripLeadingHeading(firstText(JOB_SELECTORS.description, { multiline: true }));
+  const title = firstText(JOB_SELECTORS.title) || titleFromPage(jobId) || fallback.title;
+  const company = firstText(JOB_SELECTORS.company) || companyFromDetailsArea() || fallback.company;
+  let description = stripLeadingHeading(firstText(JOB_SELECTORS.description, { multiline: true })) || aboutTheJobText();
   const truncated = description.length > MAX_DESCRIPTION_CHARS;
   if (truncated) description = description.slice(0, MAX_DESCRIPTION_CHARS);
 
@@ -97,7 +166,8 @@ function waitForJobToRender(isReady: () => boolean, timeoutMs = RENDER_TIMEOUT_M
 }
 
 const hasTitleAndDescription = () =>
-  !!firstText(JOB_SELECTORS.title) && !!firstText(JOB_SELECTORS.description, { multiline: true });
+  (!!firstText(JOB_SELECTORS.title) || !!titleFromPage(jobIdFromUrl(location.href))) &&
+  (!!firstText(JOB_SELECTORS.description, { multiline: true }) || !!aboutTheJobText());
 
 // ---- requests from the side panel ---------------------------------------------------
 
@@ -118,9 +188,9 @@ chrome.runtime.onMessage.addListener((request: ContentRequest, sender, sendRespo
       // If the URL just switched to another job, the old job may still be on screen:
       // wait for the switch to finish rendering first, so we never read the previous job.
       checkForJobChange()
-        .then(() => waitForJobToRender(hasTitleAndDescription))
+        .then(readJob)
         .then(
-          () => reply({ ok: true, data: readJob() }),
+          (job) => reply({ ok: true, data: job }),
           () => reply({ ok: false, error: 'Could not read this job.' }),
         );
       return true; // async response
