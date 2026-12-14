@@ -46,10 +46,20 @@ function send<T>(message: ExternalRequest, timeoutMs = 3000): Promise<ExtensionR
   });
 }
 
+export interface ExtensionAccount {
+  userId: string | null;
+  email: string | null;
+}
+
+/** Who the extension is signed in as (nulls if no one); undefined if it isn't reachable. */
+export async function extensionAccount(): Promise<ExtensionAccount | undefined> {
+  const result = await send<ExtensionAccount>({ type: 'backedstory/whoami' });
+  return result?.ok ? { userId: result.data.userId ?? null, email: result.data.email ?? null } : undefined;
+}
+
 /** The user id the extension is signed in as; undefined if the extension isn't reachable. */
 export async function extensionUserId(): Promise<string | null | undefined> {
-  const result = await send<{ userId: string | null }>({ type: 'backedstory/whoami' });
-  return result?.ok ? result.data.userId : undefined;
+  return (await extensionAccount())?.userId;
 }
 
 /** Hands an extension token to the extension. Returns null if the extension isn't reachable. */

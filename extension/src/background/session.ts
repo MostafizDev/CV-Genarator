@@ -32,9 +32,10 @@ function toSessionUser(user: SessionUser): SessionUser {
   return { id: user.id, email: user.email, display_name: user.display_name };
 }
 
-/** The user id of the stored session (not re-verified), or null. */
-export async function storedUserId(): Promise<string | null> {
-  return (await readSession())?.user.id ?? null;
+/** Who the stored session belongs to (not re-verified); nulls when signed out. */
+export async function storedUser(): Promise<{ userId: string | null; email: string | null }> {
+  const user = (await readSession())?.user;
+  return { userId: user?.id ?? null, email: user?.email ?? null };
 }
 
 /**

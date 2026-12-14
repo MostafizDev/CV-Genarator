@@ -7,7 +7,7 @@
 // for the web app's origin by externally_connectable) -- see the onMessageExternal handler.
 import type { ExtensionRequest, ExternalRequest, Result } from '../shared/messages';
 import { API_ORIGIN, ApiError } from './api';
-import { connectWithToken, getVerifiedUser, logout, restrictStorageToExtensionPages, storedUserId } from './session';
+import { connectWithToken, getVerifiedUser, logout, restrictStorageToExtensionPages, storedUser } from './session';
 
 const APP_ORIGIN = __APP_ORIGIN__;
 const CONNECT_PATH = '/connect-extension';
@@ -28,7 +28,10 @@ function isFromExtensionPage(sender: chrome.runtime.MessageSender): boolean {
   return sender.id === chrome.runtime.id && !!sender.url?.startsWith(chrome.runtime.getURL(''));
 }
 
-/** Focuses the web app's connect page if it's already open, otherwise opens it. */
+/**
+ * Shows the web app's connect page: if it's already open, brings it to the front and reloads
+ * it (so a page that got stuck runs the handoff again); otherwise opens it.
+ */
 async function openConnectTab(): Promise<void> {
   const url = new URL(APP_ORIGIN);
   // Query patterns can't carry a port, so match the host and then compare origins exactly.
@@ -37,6 +40,7 @@ async function openConnectTab(): Promise<void> {
   if (existing?.id !== undefined) {
     await chrome.tabs.update(existing.id, { active: true });
     if (existing.windowId !== undefined) await chrome.windows.update(existing.windowId, { focused: true });
+    await chrome.tabs.reload(existing.id);
     return;
   }
   await chrome.tabs.create({ url: `${APP_ORIGIN}${CONNECT_PATH}` });
@@ -85,7 +89,7 @@ chrome.runtime.onMessage.addListener((request: ExtensionRequest, sender, sendRes
 async function handleExternal(request: ExternalRequest, sender: chrome.runtime.MessageSender): Promise<unknown> {
   switch (request?.type) {
     case 'backedstory/whoami':
-      return { userId: await storedUserId() };
+      return await storedUser();
     case 'backedstory/connect': {
       const user = await connectWithToken(request.token);
       // The connect page was opened by the extension just for this; close it once done.

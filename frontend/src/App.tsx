@@ -13,6 +13,7 @@ import { NewApplicationPage } from './pages/NewApplicationPage';
 import { TrackerPage } from './pages/TrackerPage';
 import { ApplicationDetailPage } from './pages/ApplicationDetailPage';
 import { ConnectExtensionPage } from './pages/ConnectExtensionPage';
+import { ExtensionPage } from './pages/ExtensionPage';
 import { ExtensionSync } from './extension/ExtensionSync';
 // import { TemplatesPage } from './pages/TemplatesPage';
 
@@ -38,6 +39,7 @@ export const App: React.FC = () => {
                     <Route path="/tracker" element={<TrackerPage />} />
                     <Route path="/tracker/:id" element={<ApplicationDetailPage />} />
                     <Route path="/settings" element={<SettingsPage />} />
+                    <Route path="/extension" element={<ExtensionPage />} />
                     <Route path="/connect-extension" element={<ConnectExtensionPage />} />
                     {/* <Route path="/templates" element={<TemplatesPage />} /> */}
                     <Route path="*" element={<Navigate to="/profile" replace />} />

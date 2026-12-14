@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { signOut } from 'firebase/auth';
 import { NavLink, Link, useLocation, useNavigate } from 'react-router-dom';
 import { routes } from '../config/routes';
-import { User, Sparkles, Settings, BookOpen, ClipboardList, Cpu, LogOut } from 'lucide-react';
+import { User, Sparkles, Settings, BookOpen, ClipboardList, Cpu, LogOut, Puzzle } from 'lucide-react';
 // import { LayoutTemplate } from 'lucide-react';
 import { auth } from '../firebase';
 import { getSettings, getStoredSession, clearStoredSession, AUTH_REQUIRED_EVENT } from '../api/client';
@@ -28,6 +28,7 @@ export const Navbar: React.FC = () => {
     { to: '/tracker', label: 'Tracker', icon: ClipboardList },
     // { to: '/templates', label: 'Templates', icon: LayoutTemplate },
     { to: '/settings', label: 'Settings', icon: Settings },
+    { to: '/extension', label: 'Extension', icon: Puzzle },
   ];
 
   const handleLogout = async () => {

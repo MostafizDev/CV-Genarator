@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ExternalLink, Loader2 } from 'lucide-react';
+import { ExternalLink, Loader2, RefreshCw } from 'lucide-react';
 import { sendToBackground } from '../shared/messages';
 
 interface Props {
@@ -47,10 +47,16 @@ export default function ConnectView({ autoOpen, notice }: Props) {
       )}
 
       {opened && (
-        <p className="flex items-start gap-2 rounded-md bg-blue-600/10 px-3 py-2 text-sm text-blue-800" role="status">
-          <Loader2 className="mt-0.5 h-4 w-4 shrink-0 animate-spin" aria-hidden />
-          Waiting for you to sign in on the Backedstory tab. This panel updates by itself.
-        </p>
+        <div className="space-y-1 rounded-md bg-blue-600/10 px-3 py-2 text-sm text-blue-800" role="status">
+          <p className="flex items-start gap-2">
+            <Loader2 className="mt-0.5 h-4 w-4 shrink-0 animate-spin" aria-hidden />
+            Waiting for you to sign in on the Backedstory tab. This panel updates by itself.
+          </p>
+          <p className="text-xs">
+            Already signed in but still waiting? The Backedstory tab says what went wrong. The button below reloads it
+            and tries again.
+          </p>
+        </div>
       )}
 
       {error && (
@@ -64,8 +70,8 @@ export default function ConnectView({ autoOpen, notice }: Props) {
         onClick={openBackedstory}
         className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-700"
       >
-        <ExternalLink className="h-4 w-4" aria-hidden />
-        {opened ? 'Show the Backedstory tab' : 'Sign in on Backedstory'}
+        {opened ? <RefreshCw className="h-4 w-4" aria-hidden /> : <ExternalLink className="h-4 w-4" aria-hidden />}
+        {opened ? 'Show and retry the Backedstory tab' : 'Sign in on Backedstory'}
       </button>
     </div>
   );
