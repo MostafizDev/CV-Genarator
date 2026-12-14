@@ -18,10 +18,12 @@ export interface ApiOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'DELETE';
   body?: unknown;
   token?: string;
+  /** 'base64': the response is a file (e.g. a PDF); return its bytes base64-encoded. */
+  responseType?: 'json' | 'base64';
 }
 
 /** Calls the Backedstory API and returns the parsed JSON body, or throws an ApiError. */
-export async function apiFetch<T>(path: string, { method = 'GET', body, token }: ApiOptions = {}): Promise<T> {
+export async function apiFetch<T>(path: string, { method = 'GET', body, token, responseType = 'json' }: ApiOptions = {}): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json' };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   if (token) headers.Authorization = `Bearer ${token}`;
@@ -46,7 +48,17 @@ export async function apiFetch<T>(path: string, { method = 'GET', body, token }:
   }
 
   if (response.status === 204) return null as T;
+  if (responseType === 'base64') return toBase64(await response.arrayBuffer()) as T;
   return (await response.json()) as T;
+}
+
+function toBase64(buffer: ArrayBuffer): string {
+  const bytes = new Uint8Array(buffer);
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  }
+  return btoa(binary);
 }
 
 async function errorDetail(response: Response): Promise<string> {

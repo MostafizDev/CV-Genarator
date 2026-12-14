@@ -9,7 +9,7 @@ import models
 import database
 import migrations
 from core import crypto
-from routers import profile, settings, generate, export, applications, auth, preferences
+from routers import profile, settings, generate, export, applications, auth, preferences, extension
 # from routers import templates
 
 # Refuse to start without an encryption key rather than failing on a user's first request.
@@ -91,6 +91,7 @@ app.include_router(generate.router)
 app.include_router(export.router)
 app.include_router(applications.router)
 app.include_router(preferences.router)
+app.include_router(extension.router)
 # app.include_router(templates.router)
 
 

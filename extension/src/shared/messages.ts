@@ -8,15 +8,48 @@ export interface SessionUser {
   display_name: string;
 }
 
+import type { FilenameField, GapAnalysis, GeneratedCV } from '../../../frontend/src/types';
+
+/** The job as sent to the backend: what was read from LinkedIn, after the user's edits. */
+export interface JobInput {
+  title: string;
+  company: string;
+  description: string;
+  url: string | null;
+}
+
+export interface AnalyzeResult {
+  gap_analysis_enabled: boolean;
+  gap_analysis: GapAnalysis | null;
+}
+
+export interface GenerateResult {
+  cv: GeneratedCV;
+  cover_letter: string;
+  application_id: number | null;
+  gap_analysis: GapAnalysis | null;
+}
+
 export type ExtensionRequest =
   | { type: 'auth/getSession' }
   | { type: 'auth/openConnect' }
-  | { type: 'auth/logout' };
+  | { type: 'auth/logout' }
+  | { type: 'job/analyze'; job: JobInput }
+  | { type: 'job/generate'; job: JobInput; gapAnalysis: GapAnalysis | null }
+  | { type: 'doc/exportPdf'; kind: 'cv' | 'cover_letter'; content: GeneratedCV | string }
+  | { type: 'doc/save'; applicationId: number; cv: GeneratedCV; coverLetter: string }
+  | { type: 'prefs/filenameFields' };
 
 export interface ResponseMap {
   'auth/getSession': { user: SessionUser | null; apiOrigin: string };
   'auth/openConnect': null;
   'auth/logout': null;
+  'job/analyze': AnalyzeResult;
+  'job/generate': GenerateResult;
+  // PDFs come back base64-encoded: extension messages can only carry JSON.
+  'doc/exportPdf': { base64: string };
+  'doc/save': null;
+  'prefs/filenameFields': FilenameField[];
 }
 
 // Messages the Backedstory web app sends the extension (chrome.runtime.sendMessage with the

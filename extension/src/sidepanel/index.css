@@ -3,6 +3,9 @@
    that styles/tokens.ts publishes at startup. */
 @import "../../../frontend/src/theme.css";
 
+/* Classes used by the web app components the panel reuses. */
+@source "../../../frontend/src/components";
+
 @layer base {
   body {
     background-color: var(--color-slate-50);

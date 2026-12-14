@@ -14,6 +14,10 @@
 // Links to a company's LinkedIn page; the first one in the job details area is the employer.
 export const COMPANY_LINK = 'a[href*="/company/"]';
 
+// The "About the company" card's link also contains the follower count
+// ("EXFO166,853 followers"); this strips it so only the name is kept.
+export const COMPANY_FOLLOWERS_SUFFIX = /\s*[\d.,]+\s*[KkMm]?\s*followers?\s*$/i;
+
 // Headings that introduce the description on the signed-in page, whatever its class names.
 // The text under the first one found is used when no description selector matches.
 export const ABOUT_THE_JOB_HEADINGS = ['About the job', 'About this job', 'Job description'];

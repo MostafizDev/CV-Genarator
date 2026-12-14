@@ -16,6 +16,7 @@ import {
   DESCRIPTION_HEADINGS_TO_STRIP,
   DOCUMENT_TITLE_FALLBACK,
   JOB_SELECTORS,
+  COMPANY_FOLLOWERS_SUFFIX,
   COMPANY_LINK,
   RENDER_TIMEOUT_MS,
 } from './selectors';
@@ -91,11 +92,25 @@ function jobDetailsArea(): HTMLElement | null {
   return null;
 }
 
-/** The company: the first link to a company page in the job details area. */
+/** A company link's name only: its first line of text, without a "123,456 followers" count. */
+function companyName(link: HTMLAnchorElement): string {
+  const firstLine = (link.innerText || link.textContent || '')
+    .split('\n')
+    .map((line) => line.trim())
+    .find(Boolean);
+  return cleanText((firstLine ?? '').replace(COMPANY_FOLLOWERS_SUFFIX, ''), false);
+}
+
+/**
+ * The company: from the links to company pages in the job details area, preferring one that
+ * is just the name (the top card) over one that carries a follower count ("About the company").
+ */
 function companyFromDetailsArea(): string {
-  for (const link of jobDetailsArea()?.querySelectorAll<HTMLAnchorElement>(COMPANY_LINK) ?? []) {
-    const text = cleanText(link.textContent ?? '', false);
-    if (text && text.length < 120) return text;
+  const links = [...(jobDetailsArea()?.querySelectorAll<HTMLAnchorElement>(COMPANY_LINK) ?? [])];
+  const hasFollowers = (link: HTMLAnchorElement) => /followers?/i.test(link.textContent ?? '');
+  for (const link of [...links.filter((l) => !hasFollowers(l)), ...links.filter(hasFollowers)]) {
+    const name = companyName(link);
+    if (name && name.length < 120) return name;
   }
   return '';
 }

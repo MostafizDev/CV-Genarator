@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { AlertTriangle, ExternalLink, FileText, Loader2, RefreshCw, TextSelect } from 'lucide-react';
 import type { ExtractedJob, JobChangedMessage, JobField } from '../shared/job';
 import { canonicalJobUrl, isLinkedInJobsPage, jobIdFromUrl } from '../shared/linkedin';
+import MatchPanel from './MatchPanel';
 import { sendToTab, useActiveTab } from './tabs';
 
 // Below this, a "description" is almost certainly not the full job description.
@@ -24,6 +25,9 @@ export default function JobPanel() {
   const [busy, setBusy] = useState<'read' | 'selection' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  // Bumped on every read, so the match panel starts fresh (and re-checks) for each read.
+  const [readCount, setReadCount] = useState(0);
+  const [lastSource, setLastSource] = useState<'read' | 'selection'>('read');
 
   const onJobsPage = isLinkedInJobsPage(tab?.url);
 
@@ -65,6 +69,8 @@ export default function JobPanel() {
     if (!result.ok) return setError(result.error);
     setPageJobId(result.data.jobId);
     setJob(result.data);
+    setLastSource('read');
+    setReadCount((n) => n + 1);
     if (result.data.missing.length === 3) {
       setError(
         "Couldn't read this job from the page. Select the job description on LinkedIn and click “Use selected text”, then fill in the title and company.",
@@ -84,6 +90,7 @@ export default function JobPanel() {
       return setError('Nothing is selected. Highlight the job description on the LinkedIn page, then click again.');
     }
     setNotice(null);
+    setLastSource('selection');
     setJob((current) => {
       const base: ExtractedJob = current ?? {
         jobId: pageJobId,
@@ -193,6 +200,19 @@ export default function JobPanel() {
             {selectionButton}
           </div>
         </div>
+      )}
+
+      {job && (
+        <MatchPanel
+          key={`${job.jobId ?? 'selection'}-${readCount}`}
+          job={{
+            title: job.title,
+            company: job.company,
+            description: job.description,
+            url: job.jobId ? canonicalJobUrl(job.jobId) : null,
+          }}
+          autoCheck={lastSource === 'read'}
+        />
       )}
     </div>
   );

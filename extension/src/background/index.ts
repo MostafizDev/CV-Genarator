@@ -7,7 +7,7 @@
 // for the web app's origin by externally_connectable) -- see the onMessageExternal handler.
 import type { ExtensionRequest, ExternalRequest, Result } from '../shared/messages';
 import { API_ORIGIN, ApiError } from './api';
-import { connectWithToken, getVerifiedUser, logout, restrictStorageToExtensionPages, storedUser } from './session';
+import { authedFetch, connectWithToken, getVerifiedUser, logout, restrictStorageToExtensionPages, storedUser } from './session';
 
 const APP_ORIGIN = __APP_ORIGIN__;
 const CONNECT_PATH = '/connect-extension';
@@ -56,6 +56,48 @@ async function handle(request: ExtensionRequest): Promise<unknown> {
     case 'auth/logout':
       await logout();
       return null;
+    case 'job/analyze':
+      return keepAlive(authedFetch('/extension/analyze', { method: 'POST', body: request.job }));
+    case 'job/generate':
+      return keepAlive(
+        authedFetch('/extension/generate', {
+          method: 'POST',
+          body: { ...request.job, gap_analysis: request.gapAnalysis },
+        }),
+      );
+    case 'doc/exportPdf':
+      return {
+        base64: await keepAlive(
+          authedFetch<string>('/export-pdf', {
+            method: 'POST',
+            body: { type: request.kind, content: request.content, template_id: null },
+            responseType: 'base64',
+          }),
+        ),
+      };
+    case 'doc/save':
+      await authedFetch(`/applications/${request.applicationId}`, {
+        method: 'PUT',
+        body: { generated_cv: request.cv, generated_cover_letter: request.coverLetter },
+      });
+      return null;
+    case 'prefs/filenameFields': {
+      const prefs = await authedFetch<{ pdf_filename_fields?: string[] }>('/preferences');
+      return prefs.pdf_filename_fields ?? [];
+    }
+  }
+}
+
+/**
+ * Chrome stops an idle service worker after ~30 seconds, and AI generation can take longer
+ * than that. Calling an extension API resets the idle timer, so do that while waiting.
+ */
+async function keepAlive<T>(work: Promise<T>): Promise<T> {
+  const timer = setInterval(() => void chrome.runtime.getPlatformInfo(), 20_000);
+  try {
+    return await work;
+  } finally {
+    clearInterval(timer);
   }
 }
 

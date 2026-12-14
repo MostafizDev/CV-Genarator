@@ -22,6 +22,11 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [react(), manifestPlugin(apiOrigin, appOrigin), cleanStaleAssets()],
+    resolve: {
+      // The panel reuses components from frontend/src. Resolve their packages from this
+      // package (one React copy; builds without frontend/node_modules installed).
+      dedupe: ['react', 'react-dom', 'lucide-react'],
+    },
     define: {
       __API_ORIGIN__: JSON.stringify(apiOrigin),
       __APP_ORIGIN__: JSON.stringify(appOrigin),

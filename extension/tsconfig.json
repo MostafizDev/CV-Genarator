@@ -7,10 +7,12 @@
     "skipLibCheck": true,
 
     "moduleResolution": "bundler",
-    // The shared design tokens in frontend/src/styles import React types; resolve them from
-    // this package so the extension builds without frontend/node_modules installed.
+    // The shared design tokens and components in frontend/src import React and lucide-react;
+    // resolve them from this package so the extension builds without frontend/node_modules.
     "paths": {
-      "react": ["./node_modules/@types/react"]
+      "react": ["./node_modules/@types/react"],
+      "react/*": ["./node_modules/@types/react/*"],
+      "lucide-react": ["./node_modules/lucide-react"]
     },
     "allowImportingTsExtensions": true,
     "verbatimModuleSyntax": true,
