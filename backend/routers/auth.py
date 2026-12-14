@@ -117,6 +117,16 @@ def login(payload: schemas.LoginRequest, db: Session = Depends(get_db)):
     return {"token": local_auth.create_access_token(user.id), "user": user}
 
 
+@router.post("/extension-token", response_model=schemas.AuthTokenResponse)
+def issue_extension_token(current_user: models.User = Depends(get_current_user)):
+    """Issues a token for the Backedstory Chrome extension, for whoever is signed in to the
+    web app. The web app hands it to the extension, so the extension always uses the same
+    account as the site. It is our own JWT rather than the caller's token, so it also works
+    for Google accounts, whose Firebase ID tokens expire hourly and can't be refreshed by
+    the extension."""
+    return {"token": local_auth.create_access_token(current_user.id), "user": current_user}
+
+
 @router.get("/me", response_model=schemas.CurrentUserResponse)
 def get_me(current_user: models.User = Depends(get_current_user)):
     return current_user

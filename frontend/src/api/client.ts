@@ -125,6 +125,16 @@ export function loginWithPassword(email: string, password: string): Promise<Curr
   return submitAuthForm('/auth/login', { email, password }, 'Could not sign in');
 }
 
+/** A token for the Backedstory Chrome extension, for the signed-in user (see extension/bridge.ts). */
+export async function issueExtensionToken(): Promise<string> {
+  const response = await apiFetch('/auth/extension-token', { method: 'POST' });
+  if (!response.ok) {
+    throw new Error(await parseErrorDetail(response, 'Could not connect the extension'));
+  }
+  const { token }: { token: string } = await response.json();
+  return token;
+}
+
 export async function getCurrentUser(): Promise<CurrentUser> {
   const response = await apiFetch('/auth/me');
   if (!response.ok) {

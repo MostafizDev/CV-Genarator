@@ -936,3 +936,27 @@ def test_database_rejects_duplicate_emails():
         db.commit()
     finally:
         db.close()
+
+
+# --- Chrome extension token handoff -------------------------------------------
+
+
+def test_extension_token_requires_a_signed_in_user():
+    assert TestClient(app).post("/api/auth/extension-token").status_code == 401
+
+
+def test_extension_token_works_for_google_accounts_as_a_real_session(monkeypatch):
+    # A Google-only account (no password) asks for an extension token from the web app...
+    res = _client_as("google-ext-uid", email="g-ext@example.com", display_name="G Ext").post(
+        "/api/auth/extension-token"
+    )
+    assert res.status_code == 200
+    body = res.json()
+    assert body["user"]["id"] == "google-ext-uid"
+    token = body["token"]
+
+    # ...and that token authenticates as that same user through the real auth path.
+    monkeypatch.delitem(app.dependency_overrides, get_current_user)
+    me = TestClient(app).get("/api/auth/me", headers={"Authorization": f"Bearer {token}"})
+    assert me.status_code == 200
+    assert me.json()["email"] == "g-ext@example.com"

@@ -21,7 +21,7 @@ export default defineConfig(({ mode }) => {
   );
 
   return {
-    plugins: [react(), manifestPlugin(apiOrigin), cleanStaleAssets()],
+    plugins: [react(), manifestPlugin(apiOrigin, appOrigin), cleanStaleAssets()],
     define: {
       __API_ORIGIN__: JSON.stringify(apiOrigin),
       __APP_ORIGIN__: JSON.stringify(appOrigin),
@@ -72,14 +72,14 @@ function cleanStaleAssets(): Plugin {
   };
 }
 
-function manifestPlugin(apiOrigin: string): Plugin {
+function manifestPlugin(apiOrigin: string, appOrigin: string): Plugin {
   return {
     name: 'backedstory-manifest',
     generateBundle() {
       this.emitFile({
         type: 'asset',
         fileName: 'manifest.json',
-        source: JSON.stringify(buildManifest(apiOrigin), null, 2),
+        source: JSON.stringify(buildManifest(apiOrigin, appOrigin), null, 2),
       });
     },
   };

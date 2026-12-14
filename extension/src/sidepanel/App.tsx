@@ -1,20 +1,24 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Loader2, WifiOff } from 'lucide-react';
 import { sendToBackground, type SessionUser } from '../shared/messages';
+import ConnectView from './ConnectView';
 import JobPanel from './JobPanel';
-import LoginView from './LoginView';
 import ProfileMenu from './ProfileMenu';
 
 type State =
   | { status: 'loading' }
-  | { status: 'signedOut'; notice?: string }
+  | { status: 'signedOut'; autoOpen: boolean; notice?: string }
   | { status: 'signedIn'; user: SessionUser }
   | { status: 'error'; message: string };
+
+interface StoredSession {
+  user?: SessionUser;
+}
 
 export default function App() {
   const [state, setState] = useState<State>({ status: 'loading' });
 
-  const loadSession = useCallback(async () => {
+  const loadSession = useCallback(async (autoOpen = true) => {
     setState({ status: 'loading' });
     const result = await sendToBackground({ type: 'auth/getSession' });
     if (!result.ok) {
@@ -22,7 +26,7 @@ export default function App() {
     } else if (result.data.user) {
       setState({ status: 'signedIn', user: result.data.user });
     } else {
-      setState({ status: 'signedOut' });
+      setState({ status: 'signedOut', autoOpen });
     }
   }, []);
 
@@ -30,12 +34,19 @@ export default function App() {
     void loadSession();
   }, [loadSession]);
 
-  // The service worker clears the session on a 401 (expired or revoked token); follow it.
+  // The session changes from outside the panel: the web app connects an account (or a
+  // different one), signs the extension out, or the service worker drops an expired token.
   useEffect(() => {
     const onChanged = (changes: Record<string, chrome.storage.StorageChange>, area: string) => {
-      if (area === 'local' && 'session' in changes && !changes.session.newValue) {
+      if (area !== 'local' || !('session' in changes)) return;
+      const next = changes.session.newValue as StoredSession | undefined;
+      if (next?.user) {
+        setState({ status: 'signedIn', user: next.user });
+      } else {
         setState((prev) =>
-          prev.status === 'signedIn' ? { status: 'signedOut', notice: 'You have been signed out.' } : prev,
+          prev.status === 'signedIn'
+            ? { status: 'signedOut', autoOpen: false, notice: 'The extension was signed out.' }
+            : prev,
         );
       }
     };
@@ -43,16 +54,16 @@ export default function App() {
     return () => chrome.storage.onChanged.removeListener(onChanged);
   }, []);
 
-  const signOut = async () => {
+  const disconnect = async () => {
     await sendToBackground({ type: 'auth/logout' });
-    setState({ status: 'signedOut' });
+    setState({ status: 'signedOut', autoOpen: false });
   };
 
   return (
     <div className="flex min-h-screen flex-col">
       <header className="flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3">
         <span className="text-lg font-extrabold text-blue-950">Backedstory</span>
-        {state.status === 'signedIn' && <ProfileMenu user={state.user} onSignOut={signOut} />}
+        {state.status === 'signedIn' && <ProfileMenu user={state.user} onSignOut={disconnect} />}
       </header>
 
       <main className="flex-1 p-4">
@@ -63,9 +74,7 @@ export default function App() {
           </div>
         )}
 
-        {state.status === 'signedOut' && (
-          <LoginView notice={state.notice} onSignedIn={(user) => setState({ status: 'signedIn', user })} />
-        )}
+        {state.status === 'signedOut' && <ConnectView autoOpen={state.autoOpen} notice={state.notice} />}
 
         {state.status === 'error' && (
           <div className="rounded-lg border border-slate-200 bg-white p-4">
@@ -76,17 +85,17 @@ export default function App() {
             <div className="mt-4 flex gap-2">
               <button
                 type="button"
-                onClick={loadSession}
+                onClick={() => loadSession()}
                 className="rounded-md bg-blue-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-blue-700"
               >
                 Try again
               </button>
               <button
                 type="button"
-                onClick={signOut}
+                onClick={disconnect}
                 className="rounded-md border border-slate-200 px-3 py-1.5 text-sm text-slate-900 hover:bg-slate-50"
               >
-                Sign out
+                Disconnect
               </button>
             </div>
           </div>

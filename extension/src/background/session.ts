@@ -11,11 +11,6 @@ interface StoredSession {
   user: SessionUser;
 }
 
-interface AuthTokenResponse {
-  token: string;
-  user: SessionUser;
-}
-
 // Keep the session out of reach of content scripts (they run on linkedin.com). Only the
 // service worker and the side panel -- trusted extension pages -- can read it.
 export async function restrictStorageToExtensionPages(): Promise<void> {
@@ -37,13 +32,21 @@ function toSessionUser(user: SessionUser): SessionUser {
   return { id: user.id, email: user.email, display_name: user.display_name };
 }
 
-export async function login(email: string, password: string): Promise<SessionUser> {
-  const result = await apiFetch<AuthTokenResponse>('/auth/login', {
-    method: 'POST',
-    body: { email: email.trim(), password },
-  });
-  const user = toSessionUser(result.user);
-  await chrome.storage.local.set({ [SESSION_KEY]: { token: result.token, user } satisfies StoredSession });
+/** The user id of the stored session (not re-verified), or null. */
+export async function storedUserId(): Promise<string | null> {
+  return (await readSession())?.user.id ?? null;
+}
+
+/**
+ * Adopts the account the web app handed over: confirms the token with the backend first
+ * (so a bad or foreign token is never stored), then replaces whatever session was stored.
+ */
+export async function connectWithToken(token: string): Promise<SessionUser> {
+  if (typeof token !== 'string' || !token) {
+    throw new ApiError(400, 'bad_request', 'No account was provided.');
+  }
+  const user = toSessionUser(await apiFetch<SessionUser>('/auth/me', { token }));
+  await chrome.storage.local.set({ [SESSION_KEY]: { token, user } satisfies StoredSession });
   return user;
 }
 

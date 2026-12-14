@@ -47,8 +47,8 @@ host permission, so the extension can only reach linkedin.com and that one backe
 
 The panel's **Profile** menu opens the web app (My profile, Settings & API keys, Application
 tracker) in a new tab. Its address defaults to `http://localhost:5173` for the local backend,
-otherwise the API's origin; override it with `BACKEDSTORY_APP_URL`. The web app has its own
-sign-in, using the same account.
+otherwise the API's origin; override it with `BACKEDSTORY_APP_URL`. It's the same account the
+extension uses (see below).
 
 ## Load in Chrome
 
@@ -56,12 +56,27 @@ sign-in, using the same account.
 
 ## Backend configuration
 
-In production (`CORS_ORIGINS` set), add the extension's origin to the backend's
-`EXTENSION_ORIGINS` env var, e.g. `EXTENSION_ORIGINS=chrome-extension://<32-letter id>`.
-The ID is shown on `chrome://extensions`. Locally, the dev CORS defaults already allow it.
+The extension ID is pinned to `aiapnoiponpdlhnoaafmeikllimjflde` by the public key in
+`manifest.config.ts`, wherever the unpacked folder lives. In production (`CORS_ORIGINS` set), add
+`EXTENSION_ORIGINS=chrome-extension://aiapnoiponpdlhnoaafmeikllimjflde` to the backend. Locally,
+the dev CORS defaults already allow it.
 
-## Sign-in
+## Accounts: always the web app's account
 
-Email/password accounts only (the same `/api/auth/login` the web app uses). The JWT is
-stored in `chrome.storage.local`, restricted to extension pages, and is cleared
-automatically when the backend rejects it (expired after 30 days, or revoked).
+The extension has no sign-in form. It uses whichever account is signed in to the Backedstory
+web app in the same browser, so the two can't disagree:
+
+- Opening the panel while not connected opens (or focuses) `<web app>/connect-extension`. Once
+  you're signed in there, the page asks the backend for an extension token
+  (`POST /api/auth/extension-token`) and hands it to the extension, then the tab closes itself.
+- Every time the web app loads, it asks the extension which account it uses. If that's a
+  different account, or none, the web app hands over its own (`frontend/src/extension/ExtensionSync.tsx`).
+- Signing out on the website signs the extension out too.
+- Messages come in through `externally_connectable`. Only the web app's host can message
+  the extension, and the service worker also checks the exact origin, including the port.
+  Other sites and other extensions can't reach it.
+- The extension token is the backend's own 30-day JWT, so Google accounts work too. It's
+  stored in `chrome.storage.local`, which only extension pages can read; content scripts
+  can't. The extension clears it when the backend rejects it.
+- A Chrome Web Store build gets a different ID: set `VITE_EXTENSION_ID` for the web app
+  build, and update `EXTENSION_ORIGINS`.

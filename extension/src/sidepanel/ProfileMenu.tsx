@@ -86,7 +86,8 @@ export default function ProfileMenu({ user, onSignOut }: Props) {
           ))}
 
           <p className="border-t border-slate-200 px-3 py-2 text-xs text-slate-500">
-            Opens the Backedstory web app in a new tab. Sign in there with the same account if asked.
+            Opens the Backedstory website in a new tab. The extension always uses the account you're
+            signed in with there; to switch accounts, sign out on the website and sign in as the other one.
           </p>
 
           <button
@@ -99,7 +100,7 @@ export default function ProfileMenu({ user, onSignOut }: Props) {
             className="flex w-full items-center gap-2.5 border-t border-slate-200 px-3 py-2 text-left text-sm text-red-600 hover:bg-slate-50"
           >
             <LogOut className="h-4 w-4" aria-hidden />
-            Sign out
+            Disconnect extension
           </button>
         </div>
       )}

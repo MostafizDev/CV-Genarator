@@ -10,14 +10,23 @@ export interface SessionUser {
 
 export type ExtensionRequest =
   | { type: 'auth/getSession' }
-  | { type: 'auth/login'; email: string; password: string }
+  | { type: 'auth/openConnect' }
   | { type: 'auth/logout' };
 
 export interface ResponseMap {
   'auth/getSession': { user: SessionUser | null; apiOrigin: string };
-  'auth/login': { user: SessionUser };
+  'auth/openConnect': null;
   'auth/logout': null;
 }
+
+// Messages the Backedstory web app sends the extension (chrome.runtime.sendMessage with the
+// extension's ID; allowed by externally_connectable). The extension never signs in by
+// itself: it always uses the account signed in to the web app. The web app keeps its own
+// copy of these types in frontend/src/extension/bridge.ts.
+export type ExternalRequest =
+  | { type: 'backedstory/whoami' }
+  | { type: 'backedstory/connect'; token: string; closeTab?: boolean }
+  | { type: 'backedstory/disconnect' };
 
 export type ErrorCode = 'unauthenticated' | 'network' | 'server' | 'bad_request';
 

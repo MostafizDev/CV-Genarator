@@ -12,6 +12,8 @@ import { SettingsPage } from './pages/SettingsPage';
 import { NewApplicationPage } from './pages/NewApplicationPage';
 import { TrackerPage } from './pages/TrackerPage';
 import { ApplicationDetailPage } from './pages/ApplicationDetailPage';
+import { ConnectExtensionPage } from './pages/ConnectExtensionPage';
+import { ExtensionSync } from './extension/ExtensionSync';
 // import { TemplatesPage } from './pages/TemplatesPage';
 
 export const App: React.FC = () => {
@@ -27,6 +29,7 @@ export const App: React.FC = () => {
             element={
               <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col">
                 <Navbar />
+                <ExtensionSync />
                 <main className="flex-1 pb-16">
                   <Routes>
                     <Route path="/" element={<Navigate to="/profile" replace />} />
@@ -35,6 +38,7 @@ export const App: React.FC = () => {
                     <Route path="/tracker" element={<TrackerPage />} />
                     <Route path="/tracker/:id" element={<ApplicationDetailPage />} />
                     <Route path="/settings" element={<SettingsPage />} />
+                    <Route path="/connect-extension" element={<ConnectExtensionPage />} />
                     {/* <Route path="/templates" element={<TemplatesPage />} /> */}
                     <Route path="*" element={<Navigate to="/profile" replace />} />
                   </Routes>

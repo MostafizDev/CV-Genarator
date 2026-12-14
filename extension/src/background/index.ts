@@ -1,9 +1,16 @@
 // Service worker: the only part of the extension that calls the Backedstory API or holds
-// the session token. The side panel (and later the content script) talk to it through
+// the session token. The side panel (and the content script) talk to it through
 // chrome.runtime messages defined in shared/messages.ts.
-import type { ExtensionRequest, Result } from '../shared/messages';
+//
+// Accounts: the extension has no sign-in form. It always uses the account signed in to the
+// Backedstory web app, which hands it over through chrome.runtime.sendMessage (allowed only
+// for the web app's origin by externally_connectable) -- see the onMessageExternal handler.
+import type { ExtensionRequest, ExternalRequest, Result } from '../shared/messages';
 import { API_ORIGIN, ApiError } from './api';
-import { getVerifiedUser, login, logout, restrictStorageToExtensionPages } from './session';
+import { connectWithToken, getVerifiedUser, logout, restrictStorageToExtensionPages, storedUserId } from './session';
+
+const APP_ORIGIN = __APP_ORIGIN__;
+const CONNECT_PATH = '/connect-extension';
 
 // Clicking the toolbar icon opens the side panel.
 chrome.sidePanel
@@ -13,7 +20,7 @@ chrome.sidePanel
 void restrictStorageToExtensionPages();
 
 chrome.runtime.onInstalled.addListener(() => {
-  console.info(`[backedstory] installed; API origin ${API_ORIGIN}`);
+  console.info(`[backedstory] installed; API ${API_ORIGIN}, web app ${APP_ORIGIN}`);
 });
 
 /** True for messages from this extension's own pages (the side panel), not content scripts. */
@@ -21,19 +28,44 @@ function isFromExtensionPage(sender: chrome.runtime.MessageSender): boolean {
   return sender.id === chrome.runtime.id && !!sender.url?.startsWith(chrome.runtime.getURL(''));
 }
 
+/** Focuses the web app's connect page if it's already open, otherwise opens it. */
+async function openConnectTab(): Promise<void> {
+  const url = new URL(APP_ORIGIN);
+  // Query patterns can't carry a port, so match the host and then compare origins exactly.
+  const candidates = await chrome.tabs.query({ url: `${url.protocol}//${url.hostname}/*` });
+  const existing = candidates.find((t) => t.url?.startsWith(`${APP_ORIGIN}${CONNECT_PATH}`));
+  if (existing?.id !== undefined) {
+    await chrome.tabs.update(existing.id, { active: true });
+    if (existing.windowId !== undefined) await chrome.windows.update(existing.windowId, { focused: true });
+    return;
+  }
+  await chrome.tabs.create({ url: `${APP_ORIGIN}${CONNECT_PATH}` });
+}
+
 async function handle(request: ExtensionRequest): Promise<unknown> {
   switch (request.type) {
     case 'auth/getSession':
       return { user: await getVerifiedUser(), apiOrigin: API_ORIGIN };
-    case 'auth/login':
-      if (!request.email?.trim() || !request.password) {
-        throw new ApiError(400, 'bad_request', 'Enter your email and password.');
-      }
-      return { user: await login(request.email, request.password) };
+    case 'auth/openConnect':
+      await openConnectTab();
+      return null;
     case 'auth/logout':
       await logout();
       return null;
   }
+}
+
+function respond(promise: Promise<unknown>, sendResponse: (r: Result<unknown>) => void, label: string) {
+  promise
+    .then((data) => sendResponse({ ok: true, data }))
+    .catch((err: unknown) => {
+      if (err instanceof ApiError) {
+        sendResponse({ ok: false, code: err.code, error: err.message });
+      } else {
+        console.error('[backedstory] unexpected error handling', label, err);
+        sendResponse({ ok: false, code: 'server', error: 'Something went wrong in the extension.' });
+      }
+    });
 }
 
 chrome.runtime.onMessage.addListener((request: ExtensionRequest, sender, sendResponse) => {
@@ -44,16 +76,40 @@ chrome.runtime.onMessage.addListener((request: ExtensionRequest, sender, sendRes
     sendResponse({ ok: false, code: 'bad_request', error: 'Not allowed.' } satisfies Result<never>);
     return false;
   }
-
-  handle(request)
-    .then((data) => sendResponse({ ok: true, data }))
-    .catch((err: unknown) => {
-      if (err instanceof ApiError) {
-        sendResponse({ ok: false, code: err.code, error: err.message } satisfies Result<never>);
-      } else {
-        console.error('[backedstory] unexpected error handling', request.type, err);
-        sendResponse({ ok: false, code: 'server', error: 'Something went wrong in the extension.' } satisfies Result<never>);
-      }
-    });
+  respond(handle(request), sendResponse, request.type);
   return true; // keep the channel open for the async response
+});
+
+// ---- the Backedstory web app ----------------------------------------------------------
+
+async function handleExternal(request: ExternalRequest, sender: chrome.runtime.MessageSender): Promise<unknown> {
+  switch (request?.type) {
+    case 'backedstory/whoami':
+      return { userId: await storedUserId() };
+    case 'backedstory/connect': {
+      const user = await connectWithToken(request.token);
+      // The connect page was opened by the extension just for this; close it once done.
+      const tabId = sender.tab?.id;
+      if (request.closeTab && tabId !== undefined) {
+        setTimeout(() => chrome.tabs.remove(tabId).catch(() => {}), 1500);
+      }
+      return { user };
+    }
+    case 'backedstory/disconnect':
+      await logout();
+      return null;
+    default:
+      throw new ApiError(400, 'bad_request', 'Unknown request.');
+  }
+}
+
+chrome.runtime.onMessageExternal.addListener((request: ExternalRequest, sender, sendResponse) => {
+  // externally_connectable already limits this to the web app; check the exact origin anyway
+  // (the manifest pattern can't include a port).
+  if (sender.origin !== APP_ORIGIN) {
+    sendResponse({ ok: false, code: 'bad_request', error: 'Not allowed.' } satisfies Result<never>);
+    return false;
+  }
+  respond(handleExternal(request, sender), sendResponse, `external ${request?.type}`);
+  return true;
 });

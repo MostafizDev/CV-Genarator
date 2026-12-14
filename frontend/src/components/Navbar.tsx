@@ -6,6 +6,7 @@ import { User, Sparkles, Settings, BookOpen, ClipboardList, Cpu, LogOut } from '
 // import { LayoutTemplate } from 'lucide-react';
 import { auth } from '../firebase';
 import { getSettings, getStoredSession, clearStoredSession, AUTH_REQUIRED_EVENT } from '../api/client';
+import { disconnectExtension } from '../extension/bridge';
 
 const PROVIDER_LABELS: Record<string, string> = {
   groq: 'Groq',
@@ -30,6 +31,8 @@ export const Navbar: React.FC = () => {
   ];
 
   const handleLogout = async () => {
+    // Sign the Chrome extension out too: it always mirrors the account signed in here.
+    await disconnectExtension();
     await signOut(auth);
     clearStoredSession();
     window.dispatchEvent(new Event(AUTH_REQUIRED_EVENT));
