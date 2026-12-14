@@ -45,6 +45,11 @@ another backend, set `BACKEDSTORY_API_URL` (environment or `extension/.env`, see
 `.env.example`). It must be `https://` unless it is localhost. It also sets the manifest's
 host permission, so the extension can only reach linkedin.com and that one backend.
 
+The panel's **Profile** menu opens the web app (My profile, Settings & API keys, Application
+tracker) in a new tab. Its address defaults to `http://localhost:5173` for the local backend,
+otherwise the API's origin; override it with `BACKEDSTORY_APP_URL`. The web app has its own
+sign-in, using the same account.
+
 ## Load in Chrome
 
 `chrome://extensions` → enable **Developer mode** → **Load unpacked** → select `extension/dist`.

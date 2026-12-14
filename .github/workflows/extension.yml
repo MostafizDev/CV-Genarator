@@ -40,6 +40,7 @@ jobs:
         run: npm run build
         env:
           BACKEDSTORY_API_URL: ${{ vars.BACKEDSTORY_API_URL || 'http://localhost:8000' }}
+          BACKEDSTORY_APP_URL: ${{ vars.BACKEDSTORY_APP_URL }}
 
       - uses: actions/upload-artifact@v4
         with:

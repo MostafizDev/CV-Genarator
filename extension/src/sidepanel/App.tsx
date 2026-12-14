@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Loader2, LogOut, WifiOff } from 'lucide-react';
+import { Loader2, WifiOff } from 'lucide-react';
 import { sendToBackground, type SessionUser } from '../shared/messages';
 import JobPanel from './JobPanel';
 import LoginView from './LoginView';
+import ProfileMenu from './ProfileMenu';
 
 type State =
   | { status: 'loading' }
@@ -51,16 +52,7 @@ export default function App() {
     <div className="flex min-h-screen flex-col">
       <header className="flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3">
         <span className="text-lg font-extrabold text-blue-950">Backedstory</span>
-        {state.status === 'signedIn' && (
-          <button
-            type="button"
-            onClick={signOut}
-            className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-sm text-slate-500 hover:bg-slate-50 hover:text-slate-900"
-          >
-            <LogOut className="h-4 w-4" aria-hidden />
-            Sign out
-          </button>
-        )}
+        {state.status === 'signedIn' && <ProfileMenu user={state.user} onSignOut={signOut} />}
       </header>
 
       <main className="flex-1 p-4">
