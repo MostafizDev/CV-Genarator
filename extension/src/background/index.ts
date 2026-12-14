@@ -85,6 +85,8 @@ async function handle(request: ExtensionRequest): Promise<unknown> {
       const prefs = await authedFetch<{ pdf_filename_fields?: string[] }>('/preferences');
       return prefs.pdf_filename_fields ?? [];
     }
+    default:
+      throw new ApiError(400, 'bad_request', 'Unknown request.');
   }
 }
 

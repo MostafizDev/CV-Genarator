@@ -142,7 +142,10 @@ async function readJob(): Promise<ExtractedJob> {
   await waitForJobToRender(hasTitleAndDescription);
   const fallback = titleAndCompanyFromDocumentTitle();
   const title = firstText(JOB_SELECTORS.title) || titleFromPage(jobId) || fallback.title;
-  const company = firstText(JOB_SELECTORS.company) || companyFromDetailsArea() || fallback.company;
+  // Whichever rule found it, never keep LinkedIn's "123,456 followers" count in the name.
+  const company = (firstText(JOB_SELECTORS.company) || companyFromDetailsArea() || fallback.company)
+    .replace(COMPANY_FOLLOWERS_SUFFIX, '')
+    .trim();
   let description = stripLeadingHeading(firstText(JOB_SELECTORS.description, { multiline: true })) || aboutTheJobText();
   const truncated = description.length > MAX_DESCRIPTION_CHARS;
   if (truncated) description = description.slice(0, MAX_DESCRIPTION_CHARS);

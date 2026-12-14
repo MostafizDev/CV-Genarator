@@ -74,6 +74,17 @@ export async function sendToBackground<R extends ExtensionRequest>(request: R): 
     if (!response) {
       return { ok: false, code: 'server', error: 'The extension did not respond. Try reloading it.' };
     }
+    // Every handler returns data (null at least). None means the background service worker is
+    // an older version that doesn't know this request: the panel was updated without reloading
+    // the extension.
+    if (response.ok && response.data === undefined) {
+      return {
+        ok: false,
+        code: 'server',
+        error:
+          'Backedstory was updated but not fully reloaded. Open chrome://extensions, click the reload icon on Backedstory, then reload the LinkedIn tab.',
+      };
+    }
     return response;
   } catch {
     return { ok: false, code: 'server', error: 'The extension service worker is unavailable. Try reloading it.' };
